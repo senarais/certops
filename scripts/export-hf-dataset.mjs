@@ -17,6 +17,7 @@
  * This script only writes local files and never contacts the network.
  *
  * Run: npm run dataset:export [-- --out <dir>] [-- --only-clean]
+ * HF_DATASET_ID overrides the published dataset ID used in the card example.
  */
 import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import path from 'path';
@@ -27,6 +28,7 @@ const argv = process.argv.slice(2);
 const outDir = argv.includes('--out') ? argv[argv.indexOf('--out') + 1] : 'dist-dataset';
 /** Restrict the export to certifications that pass every distractor target. */
 const onlyClean = argv.includes('--only-clean');
+const datasetId = process.env.HF_DATASET_ID || 'mchittineni/certops';
 
 const content = await loadAllContent();
 const jsonl = rows => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
@@ -193,12 +195,12 @@ Source: [CertOps](https://github.com/mchittineni/certops).
 
 \`answer_indices\` holds positions in the \`options\` list, not letters, so the key
 survives shuffling. Most questions have exactly one correct index; \`type\` is
-\`multi\` where more than one applies.
+\`multiple\` where more than one applies.
 
 \`\`\`python
 from datasets import load_dataset
 
-ds = load_dataset("REPLACE_WITH_DATASET_ID", "questions", split="train")
+ds = load_dataset(${JSON.stringify(datasetId)}, "questions", split="train")
 row = ds[0]
 print(row["question"])
 for i, opt in enumerate(row["options"]):
