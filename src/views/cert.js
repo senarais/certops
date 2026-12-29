@@ -1,5 +1,5 @@
 import { CONTENT_MANIFEST } from '../data/manifest.generated.js';
-import { countByDifficulty, recommendedCount, DIFFICULTY_OPTIONS } from '../lib/select.js';
+import { countByDifficulty, filterByDifficulty, recommendedCount, sessionMinutes, DIFFICULTY_OPTIONS } from '../lib/select.js';
 import { quizPool, isTemplatedQuestion, isTemplatedCard } from '../lib/content-quality.js';
 import { deckStats } from '../lib/srs.js';
 import { getCertSummary, getDifficultyAccuracy } from '../lib/progress.js';
@@ -39,6 +39,9 @@ export function renderCertModule(state, content) {
   const summary = getCertSummary(cert.id);
   const accuracy = getDifficultyAccuracy(cert.id);
   const adaptive = difficulty === 'adaptive';
+  const sessionAvailable = filterByDifficulty(pool, difficulty).length;
+  const modeCount = mode => recommendedCount(adaptive ? 'adaptive' : mode, sessionAvailable);
+  const modeMinutes = mode => sessionMinutes(cert, mode, modeCount(mode));
 
   const filterCounts = {
     ...questionCounts,
@@ -51,7 +54,7 @@ export function renderCertModule(state, content) {
       id: 'exam',
       title: 'Exam Simulation',
       iconKey: 'play',
-      meta: `${recommendedCount('exam', available)} questions · ${cert.defaultTimeMinutes} min timer`,
+      meta: `${modeCount('exam')} questions · ${modeMinutes('exam')} min timer`,
       desc: adaptive
         ? 'Timed, no feedback until you submit — and the difficulty silently tracks your accuracy.'
         : 'Timed, scored against the real passing threshold, with a domain-by-domain breakdown at the end.'
@@ -60,14 +63,14 @@ export function renderCertModule(state, content) {
       id: 'practice',
       title: 'Practice & Study',
       iconKey: 'help',
-      meta: `${recommendedCount('practice', available)} questions · untimed`,
+      meta: `${modeCount('practice')} questions · untimed`,
       desc: 'Check each answer as you go and read the full architecture explanation before moving on.'
     },
     {
       id: 'quick',
       title: 'Quick Quiz',
       iconKey: 'bolt',
-      meta: `${recommendedCount('quick', available)} questions · ${recommendedCount('quick', available)} min`,
+      meta: `${modeCount('quick')} questions · ${modeMinutes('quick')} min`,
       desc: 'A short, locked-in drill: answer, see the verdict immediately, no going back. Good for a coffee break.'
     }
   ];

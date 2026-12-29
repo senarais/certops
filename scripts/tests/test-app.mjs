@@ -281,6 +281,35 @@ await check('a failed load does not hide a cached Question Bank', async () => {
   }
 });
 
+await check('mode card counts and timers match the launched sessions', async () => {
+  const initialTheme = state.theme;
+  for (const theme of ['light', 'dark']) {
+    if (state.theme !== theme) dom.click('toggle-theme');
+    assert.strictEqual(state.theme, theme);
+    for (const difficulty of ['adaptive', 'mixed', 'easy', 'medium', 'hard']) {
+      for (const mode of ['exam', 'practice', 'quick']) {
+        dom.click('open-cert', { certId: 'aws-saa' });
+        await tick();
+        dom.click('set-quiz-difficulty', { difficulty });
+        const card = dom.html().match(new RegExp(`data-mode="${mode}">[\\s\\S]*?<span class="mode-meta">(\\d+) questions · (untimed|\\d+ min(?: timer)?)</span>`));
+        assert.ok(card, `${difficulty} ${mode}: card metadata`);
+        dom.click('start-quiz', { mode });
+        await tick();
+        assert.strictEqual(state.view, 'quiz');
+        assert.strictEqual(state.quiz.plannedCount, Number(card[1]), `${difficulty} ${mode}: count`);
+        assert.strictEqual(state.quiz.timeRemainingSeconds, mode === 'practice' ? 0 : parseInt(card[2], 10) * 60, `${difficulty} ${mode}: timer`);
+        assert.strictEqual(card[2] === 'untimed', mode === 'practice');
+        dom.click('go-home');
+      }
+    }
+  }
+  if (state.theme !== initialTheme) dom.click('toggle-theme');
+  dom.click('open-cert', { certId: 'aws-saa' });
+  await tick();
+  dom.click('set-quiz-difficulty', { difficulty: 'mixed' });
+  dom.click('go-home');
+});
+
 await check('opening a module lazy-loads content and shows all five difficulty options', async () => {
   dom.click('open-cert', { certId: 'aws-saa' });
   await tick();
